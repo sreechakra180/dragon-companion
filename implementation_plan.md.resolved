@@ -1,0 +1,86 @@
+# Implementation Plan: Dragon Companion MVP - Technical Architecture
+
+## 1. Folder Structure
+Production-grade Clean Architecture with Feature-First grouping.
+
+```text
+lib/
+├── core/                       # Shared app infrastructure
+│   ├── ai/                     # OpenAI API client & config
+│   ├── storage/                # Hive database initialization & abstraction
+│   ├── theme/                  # App colors, typography, sizing
+│   ├── utils/                  # Helper functions (date formatting, ID generation)
+│   └── error/                  # Failure classes and exception handling
+├── features/                   # Feature modules
+│   ├── dragon/
+│   │   ├── data/               # Hive adapters, local data sources, repository impl
+│   │   ├── domain/             # Dragon entity, repository interface, use cases (AddXpUseCase)
+│   │   └── presentation/       # Riverpod providers, UI widgets (DragonSprite, StatsBar)
+│   └── chat/
+│       ├── data/               # Hive adapters, remote/local data sources, repository impl
+│       ├── domain/             # Message entity, repository interface, use cases (SendMessageUseCase)
+│       └── presentation/       # Riverpod providers, UI widgets (ChatList, InputField)
+└── main.dart                   # RiverpodScope, App initialization, root widget
+```
+
+## 2. State Management Design
+Using **Riverpod** for predictable, reactive, and testable state.
+- **`dragonProvider` (NotifierProvider):** Manages `Dragon` state. Exposes methods like `gainXp(int amount)`. Automatically handles level-up and evolution triggers internally when XP crosses thresholds.
+- **`chatProvider` (AsyncNotifierProvider):** Manages `List<Message>`. Exposes `sendMessage(String text)`. Handles pending states (loading) while awaiting the OpenAI response.
+- **Coordinator Logic:** When `chatProvider` successfully receives an AI reply, it calls `ref.read(dragonProvider.notifier).gainXp(...)` to keep features decoupled.
+
+## 3. Data Models
+**Dragon Entity (Hive Type 0):**
+```dart
+class Dragon {
+  final int level;
+  final int currentXp; // Total accumulated XP
+  final String evolutionStage; // e.g., 'egg', 'baby', 'adult'
+}
+```
+
+**Message Entity (Hive Type 1):**
+```dart
+class Message {
+  final String id;
+  final String text;
+  final bool isUser; // true for User, false for Dragon
+  final DateTime timestamp;
+}
+```
+
+## 4. XP System Design
+- **Trigger:** Award fixed XP (e.g., +10 XP) for every message sent by the user.
+- **Level Scaling:** `XP required for next level = base_xp * (multiplier ^ current_level)`. For simplicity in MVP: Level 1 -> 100 XP, Level 2 -> 250 XP, Level 3 -> 500 XP, etc.
+- **Logic Location:** Handled in a pure domain UseCase (`CalculateLevelUseCase`) to ensure it's easily unit testable.
+
+## 5. Evolution System Design
+- Tied strictly to the `level` property.
+- **Stages:**
+  - Level 1-4: `EvolutionStage.egg`
+  - Level 5-9: `EvolutionStage.baby`
+  - Level 10+: `EvolutionStage.adult`
+- **Visual Mapping:** The Presentation layer maps `EvolutionStage` to local asset paths (e.g., `assets/images/dragon_baby.png`). Animations (if any) are handled here using Flare/Rive or simple GIF/PNG switching.
+
+## 6. AI Service Design
+- **Provider:** OpenAI Chat Completions API (`gpt-4o-mini` or `gpt-3.5-turbo` for speed and cost).
+- **System Prompt:** *"You are a friendly, growing pet dragon. Respond to the user with short, playful sentences. Your current form is [evolutionStage] at level [level]. Adopt a personality fitting for your stage."* (Injected dynamically per request).
+- **Context Window:** To optimize tokens and offline capability, only the last N (e.g., 10) messages are sent with each API request to maintain conversational context.
+
+## 7. Local Storage Design
+Using **Hive** for fast, synchronous, NoSQL local persistence.
+- **Box 1: `dragon_box`:** Stores exactly one `Dragon` object. Overwritten whenever XP, Level, or Stage changes.
+- **Box 2: `chat_history_box`:** Stores a list of `Message` objects. Appended to continuously. Read on app startup to repopulate the `chatProvider` state.
+
+## 8. UI Screen Structure
+Single-Screen MVP to maximize immersion.
+
+**Screen Layout (MainScreen):**
+- **Top Half (Dragon View):** 
+  - Background (environment).
+  - Dragon asset (dynamically loaded based on `dragon.evolutionStage`).
+  - Overlay: Stats Bar (Level indicator, XP progress bar with smooth animation).
+- **Bottom Half (Chat View):**
+  - Scrollable `ListView` of `Message` bubbles. User messages aligned right (blue), Dragon messages aligned left (green/orange).
+  - Bottom sticky row: `TextField` and "Send" icon button. Floating action button design. 
+  - Loading Indicator: Small typing animation when awaiting OpenAI.

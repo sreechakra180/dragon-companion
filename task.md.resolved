@@ -1,0 +1,129 @@
+# Dragon Companion MVP Technical Tracker
+
+## Phase 1: Project Setup
+- [ ] Task 1.1: Initialize Flutter App
+  - **Purpose:** Create base Flutter project with required package dependencies.
+  - **Files to create/modify:** `pubspec.yaml`, `android/app/build.gradle`.
+  - **Functions to implement:** Add dependencies: `flutter_riverpod`, `hive`, `hive_flutter`, `http`, `uuid`. Set minSdk to 21 (for Hive/modern Flutter support).
+  - **Dependencies:** Flutter SDK.
+
+- [ ] Task 1.2: Scaffold Core Directory Structure
+  - **Purpose:** Setup Feature-First Clean Architecture directories.
+  - **Files to create:** `lib/core/...`, `lib/features/dragon/...`, `lib/features/chat/...`.
+  - **Functions to implement:** N/A (Folder creation).
+  - **Dependencies:** None.
+
+- [ ] Task 1.3: Setup App Theme & Constants
+  - **Purpose:** Define standard app colors, typography, and constants keys.
+  - **Files to create:** `lib/core/theme/app_theme.dart`, `lib/core/constants/app_constants.dart`.
+  - **Functions to implement:** `AppTheme.darkTheme`, constant string properties for Hive box names.
+  - **Dependencies:** `material` library.
+
+## Phase 2: Core Models
+- [ ] Task 2.1: Implement Dragon Entity
+  - **Purpose:** Define the core domain object for the pet dragon.
+  - **Files to create:** `lib/features/dragon/domain/entities/dragon_entity.dart`.
+  - **Functions to implement:** `DragonEntity` class constructor, `copyWith` method.
+  - **Dependencies:** None.
+
+- [ ] Task 2.2: Implement Message Entity
+  - **Purpose:** Define the core domain object for chat messages.
+  - **Files to create:** `lib/features/chat/domain/entities/message_entity.dart`.
+  - **Functions to implement:** `MessageEntity` class constructor, `toJson`/`fromJson` (if needed for API mapping).
+  - **Dependencies:** None.
+
+## Phase 3: Storage
+- [ ] Task 3.1: Setup Hive Initialization & TypeAdapters
+  - **Purpose:** Initialize Hive and register custom TypeAdapters for our entities.
+  - **Files to create:** `lib/core/storage/hive_setup.dart`, `lib/features/dragon/data/models/dragon_model.dart` (Hive Type 0), `lib/features/chat/data/models/message_model.dart` (Hive Type 1). Run `build_runner` for adapters.
+  - **Functions to implement:** `initHive()`, register adapters, open `dragonBox` and `chatBox`.
+  - **Dependencies:** `hive`, `hive_flutter`, `hive_generator`, `build_runner`.
+
+- [ ] Task 3.2: Implement Dragon Local Data Source
+  - **Purpose:** Read/Write Dragon state to Hive.
+  - **Files to create:** `lib/features/dragon/data/datasources/dragon_local_datasource.dart`.
+  - **Functions to implement:** `saveDragon(DragonModel dragon)`, `getDragon()`.
+  - **Dependencies:** Hive `dragonBox`.
+
+- [ ] Task 3.3: Implement Chat History Local Data Source
+  - **Purpose:** Read/Appened messages to Hive.
+  - **Files to create:** `lib/features/chat/data/datasources/chat_local_datasource.dart`.
+  - **Functions to implement:** `saveMessage(MessageModel msg)`, `getChatHistory()`.
+  - **Dependencies:** Hive `chatBox`.
+
+## Phase 4: AI Integration
+- [ ] Task 4.1: Implement OpenAI Service Client
+  - **Purpose:** Wrapper to handle HTTP POST requests to OpenAI Chat Completions API.
+  - **Files to create:** `lib/core/network/openai_client.dart`.
+  - **Functions to implement:** `postChatCompletion(List<Map<String, String>> messages, String systemPrompt)`.
+  - **Dependencies:** `http`, `dart:convert`.
+
+- [ ] Task 4.2: Implement Chat Repository
+  - **Purpose:** Coordinate writing to Hive and calling OpenAI API.
+  - **Files to create:** `lib/features/chat/data/repositories/chat_repository_impl.dart`, `lib/features/chat/domain/repositories/chat_repository.dart`.
+  - **Functions to implement:** `sendMessageToAI(String userInput, DragonEntity currentDragon, List<MessageEntity> history)`.
+  - **Dependencies:** `OpenAiClient`, `ChatLocalDataSource`.
+
+## Phase 5: XP and Level System
+- [ ] Task 5.1: Implement Dragon UseCases
+  - **Purpose:** Encapsulate business rules for leveling up based on XP.
+  - **Files to create:** `lib/features/dragon/domain/usecases/calculate_level_usecase.dart`, `lib/features/dragon/domain/usecases/add_xp_usecase.dart`.
+  - **Functions to implement:** `int calculateLevel(int totalXp)`, `DragonEntity executeXpGain(DragonEntity current, int gainedXp)`.
+  - **Dependencies:** None.
+
+- [ ] Task 5.2: Implement Dragon State Controller (Riverpod)
+  - **Purpose:** Expose reactive state of the Dragon to the UI.
+  - **Files to create:** `lib/features/dragon/presentation/providers/dragon_provider.dart`.
+  - **Functions to implement:** `DragonNotifier.build()`, `DragonNotifier.gainXp(int amount)`.
+  - **Dependencies:** `DragonLocalDataSource`, Dragon UseCases, `flutter_riverpod`.
+
+## Phase 6: UI
+- [ ] Task 6.1: Implement Chat State Controller (Riverpod)
+  - **Purpose:** Expose reactive list of messages and loading state.
+  - **Files to create:** `lib/features/chat/presentation/providers/chat_provider.dart`.
+  - **Functions to implement:** `ChatNotifier.build()`, `ChatNotifier.sendUserMessage(String text)`. This function MUST call `ref.read(dragonProvider.notifier).gainXp(...)` on success.
+  - **Dependencies:** `ChatRepository`, `DragonProvider`, `flutter_riverpod`.
+
+- [ ] Task 6.2: Build Dragon Visualization Widget
+  - **Purpose:** Top half of the screen showing Dragon and Stats.
+  - **Files to create:** `lib/features/dragon/presentation/widgets/dragon_view.dart`, `lib/features/dragon/presentation/widgets/stats_bar.dart`.
+  - **Functions to implement:** UI mapping `EvolutionStage` to local asset, LinearProgressIndicator for XP.
+  - **Dependencies:** `dragonProvider`.
+
+- [ ] Task 6.3: Build Chat Interface Widgets
+  - **Purpose:** Bottom half of the screen showing message list and input field.
+  - **Files to create:** `lib/features/chat/presentation/widgets/chat_list.dart`, `lib/features/chat/presentation/widgets/chat_bubble.dart`, `lib/features/chat/presentation/widgets/chat_input.dart`.
+  - **Functions to implement:** ListView builder, TextField submission.
+  - **Dependencies:** `chatProvider`.
+
+- [ ] Task 6.4: Assemble Main Screen
+  - **Purpose:** Combine Dragon and Chat views into `main.dart`.
+  - **Files to create:** `lib/features/home/presentation/screens/main_screen.dart`, `lib/main.dart`.
+  - **Functions to implement:** `runApp(ProviderScope(child: MyApp()))`, scaffold layout using Flex/Expanded.
+  - **Dependencies:** All Presentation layer widgets.
+
+## Phase 7: Evolution System
+- [ ] Task 7.1: Implement Evolution Stage Calculation
+  - **Purpose:** Map integer level to EvolutionStage enum.
+  - **Files to create:** `lib/features/dragon/domain/usecases/calculate_evolution_usecase.dart` (or integrate into `calculate_level_usecase.dart`).
+  - **Functions to implement:** `EvolutionStage getStageForLevel(int level)`. Rule: 1-4=egg, 5-9=baby, 10+=adult.
+  - **Dependencies:** None.
+
+- [ ] Task 7.2: Mock Local Assets
+  - **Purpose:** Add placeholder images for the 3 stages.
+  - **Files to create:** `assets/images/dragon_egg.png`, `assets/images/dragon_baby.png`, `assets/images/dragon_adult.png`.
+  - **Functions to implement:** Update `pubspec.yaml` to include `assets/images/`.
+  - **Dependencies:** Placeholder image files.
+
+## Phase 8: Testing
+- [ ] Task 8.1: Unit Test UseCases
+  - **Purpose:** Ensure XP calculation math and evolution thresholds are perfect.
+  - **Files to create:** `test/features/dragon/domain/usecases/calculate_level_usecase_test.dart`.
+  - **Functions to implement:** `test('Level up at exact threshold')`, etc.
+  - **Dependencies:** `test` package.
+
+- [ ] Task 8.2: Integration Test App Boot
+  - **Purpose:** Ensure Hive initializes properly and fallback default Dragon is created if none exists.
+  - **Files to create:** `test/core/storage/hive_setup_test.dart`.
+  - **Functions to implement:** `test('Initial boot creates Level 1 Egg')`.
+  - **Dependencies:** `flutter_test`.
