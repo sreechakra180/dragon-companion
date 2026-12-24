@@ -5,7 +5,7 @@ A chat companion where a dragon grows as you talk to it.
 <!-- demo:start -->
 [![Watch the demo of Dragon Companion](https://sreechakra180.github.io/project-videos/dragon-companion/thumb.jpg)](https://sreechakra180.github.io/project-videos/dragon-companion/)
 
-**[Watch the video](https://sreechakra180.github.io/project-videos/dragon-companion/)** (2:53, AI voice) · **[MP4 file](https://sreechakra180.github.io/project-videos/dragon-companion/video.mp4)** · [Architecture](./ARCHITECTURE.md) · [Narration script](./DEMO_SCRIPT.md)
+**[Watch the video](https://sreechakra180.github.io/project-videos/dragon-companion/)** (3:14, AI voice) · **[MP4 file](https://sreechakra180.github.io/project-videos/dragon-companion/video.mp4)** · [Architecture](./ARCHITECTURE.md) · [Narration script](./DEMO_SCRIPT.md)
 
 **Status:** Static walkthrough - not run
 <!-- demo:end -->
